@@ -606,6 +606,27 @@ test('Stats', function(t) {
   });
 });
 
+test('LargeCounterValues', function(t) {
+  var dummyServer = new MemJS.Server();
+  dummyServer.write = function(requestBuf) {
+    var request = MemJS.Utils.parseMessage(requestBuf);
+    var value = Buffer.alloc(8);
+    value.writeUInt32BE(2, 0);
+    value.writeUInt32BE(1, 4);
+    dummyServer.respond({header: {status: 0, opaque: request.header.opaque}, val: value});
+  };
+
+  var client = new MemJS.Client([dummyServer]);
+  return Promise.all([client.increment('ctr', 1), client.decrement('ctr', 1, {})]).then(function(results) {
+    t.equal(results[0].value, 8589934593);
+    t.equal(results[1].value, 8589934593);
+    return client.decrement('ctr', 1);
+  }).then(function(result) {
+    t.equal(result.value, 8589934593);
+    t.end();
+  });
+});
+
 test('IncrementSuccessful', function(t) {
   var n = 0;
   var callbn = 0;
